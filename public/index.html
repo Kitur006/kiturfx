@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KITURFX - Private Broker</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#0a0e17;color:#fff;min-height:100vh}
+header{background:#111827;padding:15px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #00d4ff}
+.logo{font-size:24px;font-weight:900;color:#00d4ff} .logo span{color:#fff}
+button{cursor:pointer;border:none;border-radius:8px;padding:10px 18px;font-weight:700}
+.btn-blue{background:#00d4ff;color:#000} .btn-green{background:#00c853;color:#fff} .btn-red{background:#ff1744;color:#fff} .btn-gray{background:#374151;color:#fff}
+.container{max-width:1100px;margin:auto;padding:20px}
+.card{background:#1f2937;border-radius:12px;padding:20px;margin-bottom:15px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px} @media(max-width:700px){.grid{grid-template-columns:1fr}}
+input,select{width:100%;padding:12px;margin:8px 0;border-radius:8px;border:1px solid #374151;background:#111827;color:#fff;font-size:16px}
+.price{font-size:42px;font-weight:900;text-align:center;color:#00d4ff}
+#status{text-align:center;padding:8px;border-radius:8px;background:#111827;margin:10px 0}
+.hidden{display:none}
+.trade-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.trade-btns button{padding:16px;font-size:18px}
+#log{background:#000;padding:12px;border-radius:8px;height:120px;overflow-y:auto;font-size:13px;font-family:monospace}
+</style>
+</head>
+<body>
+<header><div class="logo">KITUR<span>FX</span></div><div id="userInfo"><button class="btn-blue" onclick="login()">Login with Deriv</button></div></header>
+<div class="container">
+<div id="status">🔴 Not connected - Login to start</div>
+<div class="grid">
+<div class="card">
+<h3>📈 Live Price</h3>
+<select id="symbol" onchange="subscribe()">
+<option value="R_100">Volatility 100 Index</option>
+<option value="R_75">Volatility 75 Index</option>
+<option value="R_50">Volatility 50 Index</option>
+<option value="R_25">Volatility 25 Index</option>
+<option value="1HZ100V">Volatility 100 (1s) Index</option>
+<option value="frxEURUSD">EUR/USD</option>
+<option value="frxGBPUSD">GBP/USD</option>
+<option value="frxUSDJPY">USD/JPY</option>
+</select>
+<div class="price" id="price">--</div>
+<p style="text-align:center" id="symbolName">Select symbol</p>
+</div>
+<div class="card">
+<h3>💰 Account</h3>
+<p>Balance: <b id="balance">--</b></p>
+<p>Currency: <b id="currency">--</b></p>
+<p>Login ID: <b id="loginid">--</b></p>
+<p style="margin-top:10px">Stake:</p>
+<input type="number" id="stake" value="1" min="0.35" step="0.1">
+<p>Duration (ticks):</p>
+<input type="number" id="duration" value="5" min="1" max="10">
+<div class="trade-btns">
+<button class="btn-green" onclick="trade('CALL')">▲ RISE</button>
+<button class="btn-red" onclick="trade('PUT')">▼ FALL</button>
+</div>
+</div>
+</div>
+<div class="card"><h3>📋 Activity Log</h3><div id="log">Welcome to KITURFX...<br></div></div>
+<div class="card"><h3>ℹ️ About KITURFX</h3><p>Private broker powered by Deriv. App ID: 357sjQhnpCaal0t5zYrwB<br>Trade Volatility Indices & Forex. Always trade responsibly.</p><br><button class="btn-gray" onclick="logout()">Logout</button></div>
+</div>
+<script>
+const APP_ID = '357sjQhnpCaal0t5zYrwB';
+let ws, token = localStorage.getItem('deriv_token')||'', currentPrice=0;
+function log(m){ document.getElementById('log').innerHTML += new Date().toLocaleTimeString()+' - '+m+'<br>'; document.getElementById('log').scrollTop=1e9; }
+function login(){ window.location.href = 'https://oauth.deriv.com/oauth2/authorize?app_id='+APP_ID+'&l=en&brand=deriv'; }
+function logout(){ localStorage.removeItem('deriv_token'); location.reload(); }
+function connect(){
+  ws = new WebSocket('wss://ws.derivws.com/websockets/v3?app_id='+APP_ID);
+  ws.onopen = ()=>{ log('Connected to Deriv'); document.getElementById('status').innerHTML='🟢 Connected'; if(token){ ws.send(JSON.stringify({authorize:token})); } subscribe(); };
+  ws.onmessage = (e)=>{ const d=JSON.parse(e.data); if(d.error){ log('Error: '+d.error.message); } if(d.authorize){ document.getElementById('loginid').textContent=d.authorize.loginid; document.getElementById('currency').textContent=d.authorize.currency; document.getElementById('userInfo').innerHTML='<b>'+d.authorize.loginid+'</b>'; log('Authorized: '+d.authorize.loginid); getBalance(); } if(d.balance){ document.getElementById('balance').textContent=d.balance.balance+' '+d.balance.currency; } if(d.tick){ currentPrice=d.tick.quote; document.getElementById('price').textContent=currentPrice; document.getElementById('symbolName').textContent=d.tick.symbol; } if(d.buy){ log('✅ Trade placed! ID: '+d.buy.contract_id+' Price: '+d.buy.buy_price); getBalance(); } };
+  ws.onclose = ()=>{ setTimeout(connect,3000); };
+}
+function subscribe(){ if(!ws||ws.readyState!==1) return; const s=document.getElementById('symbol').value; ws.send(JSON.stringify({ticks:s})); log('Subscribed: '+s); }
+function getBalance(){ ws.send(JSON.stringify({balance:1,subscribe:1})); }
+function trade(type){ if(!token){ alert('Please login first'); return; } const stake=parseFloat(document.getElementById('stake').value); const dur=parseInt(document.getElementById('duration').value); const sym=document.getElementById('symbol').value; ws.send(JSON.stringify({buy:1,price:stake,parameters:{amount:stake,basis:'stake',contract_type:type,currency:document.getElementById('currency').textContent||'USD',duration:dur,duration_unit:'t',symbol:sym}})); log('Placing '+type+' trade $'+stake); }
+const params = new URLSearchParams(window.location.search);
+if(params.get('token1')){ token=params.get('token1'); localStorage.setItem('deriv_token',token); window.history.replaceState({},'',window.location.pathname); }
+if(token){ document.getElementById('status').innerHTML='🟡 Authorizing...'; }
+connect();
+</script>
+</body>
+</html>
