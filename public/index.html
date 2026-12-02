@@ -3,83 +3,97 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>KITURFX - Private Broker</title>
+<title>KiturFX - Trading Platform</title>
 <style>
-*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
-body{background:#0a0e17;color:#fff;min-height:100vh}
-header{background:#111827;padding:15px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #00d4ff}
-.logo{font-size:24px;font-weight:900;color:#00d4ff} .logo span{color:#fff}
-button{cursor:pointer;border:none;border-radius:8px;padding:10px 18px;font-weight:700}
-.btn-blue{background:#00d4ff;color:#000} .btn-green{background:#00c853;color:#fff} .btn-red{background:#ff1744;color:#fff} .btn-gray{background:#374151;color:#fff}
-.container{max-width:1100px;margin:auto;padding:20px}
-.card{background:#1f2937;border-radius:12px;padding:20px;margin-bottom:15px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px} @media(max-width:700px){.grid{grid-template-columns:1fr}}
-input,select{width:100%;padding:12px;margin:8px 0;border-radius:8px;border:1px solid #374151;background:#111827;color:#fff;font-size:16px}
-.price{font-size:42px;font-weight:900;text-align:center;color:#00d4ff}
-#status{text-align:center;padding:8px;border-radius:8px;background:#111827;margin:10px 0}
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
+body{background:#0b1220;color:#fff}
+header{background:#0f1b33;padding:15px 20px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10}
+header b{font-size:22px;color:#00d4ff}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button{background:#1a2b4a;color:#fff;border:0;padding:9px 12px;border-radius:8px;cursor:pointer;font-weight:bold}
+nav button.active{background:#00d4ff;color:#000}
+main{padding:20px;max-width:1100px;margin:auto}
+.card{background:#131f38;padding:18px;border-radius:14px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.stat{background:#1a2b4a;padding:16px;border-radius:12px;text-align:center}
+.stat h2{color:#00d4ff;font-size:28px}
+input,select{width:100%;padding:10px;margin:6px 0;border-radius:8px;border:0;background:#0b1220;color:#fff}
+.btn{background:#00d4ff;color:#000;border:0;padding:11px 16px;border-radius:8px;font-weight:bold;cursor:pointer;width:100%;margin-top:8px}
+.bot{background:#1a2b4a;padding:14px;border-radius:12px}
+.bot span{color:#22ff88}
+canvas{background:#0b1220;border-radius:10px;width:100%}
 .hidden{display:none}
-.trade-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
-.trade-btns button{padding:16px;font-size:18px}
-#log{background:#000;padding:12px;border-radius:8px;height:120px;overflow-y:auto;font-size:13px;font-family:monospace}
+table{width:100%;border-collapse:collapse}
+td,th{padding:10px;border-bottom:1px solid #2a3a5f;text-align:left}
+.buy{color:#22ff88}.sell{color:#ff5555}
 </style>
 </head>
 <body>
-<header><div class="logo">KITUR<span>FX</span></div><div id="userInfo"><button class="btn-blue" onclick="login()">Login with Deriv</button></div></header>
-<div class="container">
-<div id="status">🔴 Not connected - Login to start</div>
+<header><b>KITURFX</b><span>Live • Demo $10,000</span></header>
+<nav id="tabs">
+<button class="active" onclick="show('dashboard',this)">1 Dashboard</button>
+<button onclick="show('builder',this)">2 Bot Builder</button>
+<button onclick="show('bots',this)">3 Trading Bots</button>
+<button onclick="show('analysis',this)">4 Analysis Tool</button>
+<button onclick="show('copy',this)">5 Copy Trading</button>
+<button onclick="show('charts',this)">6 Volatility Charts</button>
+<button onclick="show('risk',this)">7 Risk Calculator</button>
+<button onclick="show('manual',this)">8 Manual Trader</button>
+<button onclick="show('tv',this)">9 TradingView</button>
+</nav>
+<main>
+
+<!-- 1 DASHBOARD -->
+<section id="dashboard">
 <div class="grid">
-<div class="card">
-<h3>📈 Live Price</h3>
-<select id="symbol" onchange="subscribe()">
-<option value="R_100">Volatility 100 Index</option>
-<option value="R_75">Volatility 75 Index</option>
-<option value="R_50">Volatility 50 Index</option>
-<option value="R_25">Volatility 25 Index</option>
-<option value="1HZ100V">Volatility 100 (1s) Index</option>
-<option value="frxEURUSD">EUR/USD</option>
-<option value="frxGBPUSD">GBP/USD</option>
-<option value="frxUSDJPY">USD/JPY</option>
-</select>
-<div class="price" id="price">--</div>
-<p style="text-align:center" id="symbolName">Select symbol</p>
+<div class="stat"><p>Balance</p><h2>$10,000</h2></div>
+<div class="stat"><p>Today P/L</p><h2 style="color:#22ff88">+$342.50</h2></div>
+<div class="stat"><p>Win Rate</p><h2>68%</h2></div>
+<div class="stat"><p>Active Bots</p><h2>3</h2></div>
 </div>
-<div class="card">
-<h3>💰 Account</h3>
-<p>Balance: <b id="balance">--</b></p>
-<p>Currency: <b id="currency">--</b></p>
-<p>Login ID: <b id="loginid">--</b></p>
-<p style="margin-top:10px">Stake:</p>
-<input type="number" id="stake" value="1" min="0.35" step="0.1">
-<p>Duration (ticks):</p>
-<input type="number" id="duration" value="5" min="1" max="10">
-<div class="trade-btns">
-<button class="btn-green" onclick="trade('CALL')">▲ RISE</button>
-<button class="btn-red" onclick="trade('PUT')">▼ FALL</button>
-</div>
-</div>
-</div>
-<div class="card"><h3>📋 Activity Log</h3><div id="log">Welcome to KITURFX...<br></div></div>
-<div class="card"><h3>ℹ️ About KITURFX</h3><p>Private broker powered by Deriv. App ID: 357sjQhnpCaal0t5zYrwB<br>Trade Volatility Indices & Forex. Always trade responsibly.</p><br><button class="btn-gray" onclick="logout()">Logout</button></div>
-</div>
-<script>
-const APP_ID = '357sjQhnpCaal0t5zYrwB';
-let ws, token = localStorage.getItem('deriv_token')||'', currentPrice=0;
-function log(m){ document.getElementById('log').innerHTML += new Date().toLocaleTimeString()+' - '+m+'<br>'; document.getElementById('log').scrollTop=1e9; }
-function login(){ window.location.href = 'https://oauth.deriv.com/oauth2/authorize?app_id='+APP_ID+'&l=en&brand=deriv'; }
-function logout(){ localStorage.removeItem('deriv_token'); location.reload(); }
-function connect(){
-  ws = new WebSocket('wss://ws.derivws.com/websockets/v3?app_id='+APP_ID);
-  ws.onopen = ()=>{ log('Connected to Deriv'); document.getElementById('status').innerHTML='🟢 Connected'; if(token){ ws.send(JSON.stringify({authorize:token})); } subscribe(); };
-  ws.onmessage = (e)=>{ const d=JSON.parse(e.data); if(d.error){ log('Error: '+d.error.message); } if(d.authorize){ document.getElementById('loginid').textContent=d.authorize.loginid; document.getElementById('currency').textContent=d.authorize.currency; document.getElementById('userInfo').innerHTML='<b>'+d.authorize.loginid+'</b>'; log('Authorized: '+d.authorize.loginid); getBalance(); } if(d.balance){ document.getElementById('balance').textContent=d.balance.balance+' '+d.balance.currency; } if(d.tick){ currentPrice=d.tick.quote; document.getElementById('price').textContent=currentPrice; document.getElementById('symbolName').textContent=d.tick.symbol; } if(d.buy){ log('✅ Trade placed! ID: '+d.buy.contract_id+' Price: '+d.buy.buy_price); getBalance(); } };
-  ws.onclose = ()=>{ setTimeout(connect,3000); };
-}
-function subscribe(){ if(!ws||ws.readyState!==1) return; const s=document.getElementById('symbol').value; ws.send(JSON.stringify({ticks:s})); log('Subscribed: '+s); }
-function getBalance(){ ws.send(JSON.stringify({balance:1,subscribe:1})); }
-function trade(type){ if(!token){ alert('Please login first'); return; } const stake=parseFloat(document.getElementById('stake').value); const dur=parseInt(document.getElementById('duration').value); const sym=document.getElementById('symbol').value; ws.send(JSON.stringify({buy:1,price:stake,parameters:{amount:stake,basis:'stake',contract_type:type,currency:document.getElementById('currency').textContent||'USD',duration:dur,duration_unit:'t',symbol:sym}})); log('Placing '+type+' trade $'+stake); }
-const params = new URLSearchParams(window.location.search);
-if(params.get('token1')){ token=params.get('token1'); localStorage.setItem('deriv_token',token); window.history.replaceState({},'',window.location.pathname); }
-if(token){ document.getElementById('status').innerHTML='🟡 Authorizing...'; }
-connect();
-</script>
-</body>
-</html>
+<div class="card"><h3>📊 Quick Overview</h3><p style="margin-top:8px">Welcome to KiturFX. Use the tabs above to build bots, copy traders, check volatility charts, calculate risk and trade manually.</p>
+<button class="btn" onclick="show('manual',document.querySelectorAll('nav button')[7])">Start Manual Trading →</button></div>
+</section>
+
+<!-- 2 BOT BUILDER -->
+<section id="builder" class="hidden">
+<div class="card"><h3>🤖 Bot Builder</h3>
+<label>Bot Name</label><input id="botName" placeholder="My Volatility Bot">
+<label>Market</label><select id="botMarket"><option>Volatility 100 (1s)</option><option>Volatility 75</option><option>Volatility 50</option><option>Volatility 25</option><option>Volatility 10</option><option>Crash 1000</option><option>Boom 1000</option></select>
+<label>Strategy</label><select id="botStrategy"><option>Martingale</option><option>Anti-Martingale</option><option>Trend Following</option><option>Scalping</option></select>
+<label>Stake $</label><input id="botStake" type="number" value="1">
+<label>Take Profit $</label><input type="number" value="50">
+<label>Stop Loss $</label><input type="number" value="30">
+<button class="btn" onclick="createBot()">Create Bot</button><p id="botMsg"></p></div>
+</section>
+
+<!-- 3 TRADING BOTS -->
+<section id="bots" class="hidden">
+<div class="grid">
+<div class="bot"><h3>⚡ Volatility Sniper</h3><p>Market: V100 (1s)</p><p>Profit: <span>+$124.20</span></p><button class="btn" onclick="this.textContent=this.textContent.includes('Stop')?'▶️ Start':'⏸️ Stop'">⏸️ Stop</button></div>
+<div class="bot"><h3>🔥 Boom & Crash Hunter</h3><p>Market: Boom 1000</p><p>Profit: <span>+$89.50</span></p><button class="btn">⏸️ Stop</button></div>
+<div class="bot"><h3>📈 Trend Master</h3><p>Market: V75</p><p>Profit: <span>+$210.00</span></p><button class="btn">⏸️ Stop</button></div>
+</div></section>
+
+<!-- 4 ANALYSIS -->
+<section id="analysis" class="hidden">
+<div class="card"><h3>🔍 Analysis Tool</h3>
+<label>Select Market</label><select onchange="analyze(this.value)"><option>Volatility 100 (1s)</option><option>Volatility 75</option><option>Crash 1000</option><option>Boom 1000</option></select>
+<p id="analysisResult" style="margin-top:12px">Signal: <b style="color:#22ff88">STRONG BUY</b> - Trend is UP, RSI 62, Momentum Strong</p>
+<canvas id="analysisChart" height="140"></canvas></div>
+</section>
+
+<!-- 5 COPY TRADING -->
+<section id="copy" class="hidden">
+<div class="card"><h3>👥 Copy Trading - Top Traders</h3>
+<table><tr><th>Trader</th><th>Win Rate</th><th>Profit</th><th></th></tr>
+<tr><td>🇰🇪 Kevin K.</td><td>72%</td><td>+$2,450</td><td><button class="btn" onclick="this.textContent='✓ Copying'">Copy</button></td></tr>
+<tr><td>🇳🇬 Ada O.</td><td>68%</td><td>+$1,890</td><td><button class="btn" onclick="this.textContent='✓ Copying'">Copy</button></td></tr>
+<tr><td>🇿🇦 Thabo M.</td><td>65%</td><td>+$1,540</td><td><button class="btn" onclick="this.textContent='✓ Copying'">Copy</button></td></tr>
+</table></div>
+</section>
+
+<!-- 6 CHARTS -->
+<section id="charts" class="hidden">
+<div class="card"><h3>📉 Charts of All Volatilities</h3>
+<label>Choose Volatility</label><select id="volSelect" onchange="drawVol()"><option>V100 (1s)</option><option>V75</option><option>V50</option><option>V25</option><option>V10</option><option>Crash 1000</option><option>
